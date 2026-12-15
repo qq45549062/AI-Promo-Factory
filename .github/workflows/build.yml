@@ -1,0 +1,48 @@
+
+name: Build AI Promo Factory APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source ZIP
+        run: |
+          mkdir -p /tmp/project
+          unzip -q "AI宣传片工厂_V1.0_无配音_增强源码.zip" -d /tmp/project
+          cp -a /tmp/project/. .
+
+      - name: Fix missing import
+        run: |
+          sed -i '/^import android.os.Build;/a import android.os.ParcelFileDescriptor;' app/src/main/java/com/example/aipromofactory/VideoRenderer.java
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Promo-Factory-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
